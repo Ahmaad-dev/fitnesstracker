@@ -178,10 +178,10 @@
     return null;
   };
   const planDaysOf = (name) => PLAN.days.filter((d) => PLAN.items[d].some((x) => x.name === name));
-  // Übungen einer Gruppe — Plan-Tag (OK A …), „Weitere" (nicht im Plan) oder klassischer Split-Tag
+  // Übungen einer Gruppe — Plan-Tag (OK A …), „Weitere" (weder im Plan noch Allgemein) oder klassischer Split-Tag
   const exercisesOf = (key) => {
     if (PLAN.items[key]) return PLAN.items[key].map((it) => exByName(it.name)).filter(Boolean);
-    if (key === OTHER) return EXERCISES.filter((e) => !PLAN_NAMES.has(e.name));
+    if (key === OTHER) return EXERCISES.filter((e) => !PLAN_NAMES.has(e.name) && e.day !== 'Allgemein');
     return EXERCISES.filter((e) => e.day === key);
   };
 
@@ -295,7 +295,7 @@
     isPlanMode,
     planItem, planDaysOf, exercisesOf, progress,
     // Gruppen für Fortschritt/KI-Liste und die rotierenden Trainingstage — je nach Modus
-    groupKeys: () => (isPlanMode() ? [...PLAN.days, OTHER] : window.FT.DAYS),
+    groupKeys: () => (isPlanMode() ? [...PLAN.days, 'Allgemein', OTHER] : window.FT.DAYS),
     splitDays: () => (isPlanMode() ? PLAN.days : window.FT.SPLIT),
     sessionType: (sess) => (isPlanMode() ? sessionPlanDay(sess) || sessionTypeClassic(sess) : sessionTypeClassic(sess)),
     // kompakte Daten für den KI-Prompt im Plan-Modus: heute fällige Übungen zuerst, max. 6 letzte Einheiten mit allen Arbeitssätzen

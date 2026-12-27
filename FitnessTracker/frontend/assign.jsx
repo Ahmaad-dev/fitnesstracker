@@ -20,14 +20,19 @@ function initModel(variant, D) {
   return { unassigned: D.map(d => d.id), warmup: {}, groups: [{ id: 'g1', ex: null, setIds: [] }] };
 }
 
-/* exercise picker sheet content — visual grid grouped by training day */
+/* exercise picker sheet content — visual grid, gruppiert je nach Trainingsmodus:
+   4er-Plan → fälliger Plan-Tag zuerst, dann die übrigen in Rotation, dann „Allgemein" und „Weitere Übungen"; klassisch → Muskelgruppen */
 function ExercisePicker({ onPick }) {
   const [q, setQ] = React.useState('');
   const all = window.FT.EXERCISES.filter(e => e.name.toLowerCase().includes(q.toLowerCase()));
-  const days = window.FT.DAYS.filter(d => all.some(e => e.day === d));
-  // 4er-Plan: Übungen des fälligen Plan-Tags als Schnellauswahl oben (Rest wie gewohnt nach Muskelgruppe)
-  const planDay = window.FT.isPlanMode() ? window.FT.nextDay() : null;
-  const planExs = planDay ? window.FT.exercisesOf(planDay).filter(e => all.includes(e)) : [];
+  const due = window.FT.isPlanMode() ? window.FT.nextDay() : null;
+  const keys = window.FT.groupKeys();
+  const planDays = window.FT.PLAN.days;
+  const at = planDays.indexOf(due);
+  const order = at < 0 ? keys : [...planDays.slice(at), ...planDays.slice(0, at), ...keys.filter(k => !planDays.includes(k))];
+  const groups = order
+    .map(d => ({ d, exs: window.FT.exercisesOf(d).filter(e => all.includes(e)) }))
+    .filter(g => g.exs.length);
   const Tile = ({ e }) => (
     <button key={e.name} onClick={() => onPick(e)} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 6px 10px', cursor: 'pointer',
@@ -50,19 +55,13 @@ function ExercisePicker({ onPick }) {
         }} />
       </div>
       {all.length === 0 && <div style={{ textAlign: 'center', color: 'var(--text-faint)', padding: 24, fontSize: 14 }}>Keine Treffer</div>}
-      {planExs.length > 0 && (
-        <div style={{ marginBottom: 18 }}>
-          <div className="eyebrow" style={{ marginBottom: 10, color: 'var(--accent)' }}>Laut Plan · {window.FT.dayLabel(planDay)}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
-            {planExs.map((e) => <Tile key={'plan-' + e.name} e={e} />)}
-          </div>
-        </div>
-      )}
-      {days.map((d) => (
+      {groups.map(({ d, exs }) => (
         <div key={d} style={{ marginBottom: 18 }}>
-          <div className="eyebrow" style={{ marginBottom: 10 }}>{window.FT.dayLabel(d)}</div>
+          <div className="eyebrow" style={{ marginBottom: 10, color: d === due ? 'var(--accent)' : undefined }}>
+            {window.FT.dayLabel(d)}{d === due ? ' · laut Plan dran' : ''}
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
-            {all.filter(e => e.day === d).map((e) => <Tile key={e.name} e={e} />)}
+            {exs.map((e) => <Tile key={e.name} e={e} />)}
           </div>
         </div>
       ))}
